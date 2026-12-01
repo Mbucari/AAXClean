@@ -50,8 +50,10 @@ namespace AAXClean
 
 		public override FrameTransformBase<FrameEntry, FrameEntry> GetAudioFrameFilter()
 		{
-			return Key is not null && IV is not null ? new AavdFilter(Key, IV, AudioTrackIsUsac)
+			var decryptor = Key is not null && IV is not null ? new AesCbc(Key, IV)
 				: throw new InvalidOperationException($"This instance of {nameof(AaxFile)} does not have a decryption key set.");
+
+			return new AacValidateFilter(AudioTrackIsUsac, decryptor);
 		}
 
 		#region Aax(c) Keys

@@ -189,13 +189,13 @@ namespace AAXClean
 			return ProcessAudio(TimeSpan.Zero, TimeSpan.MaxValue, continuation, (Moov.TextTrack, chapterFilter));
 		}
 
-		protected virtual IChunkReader CreateChunkReader(Stream inputStream, TimeSpan startTime, TimeSpan endTime)
-			=> new ChunkReader(inputStream, startTime, endTime);
+		protected virtual IChunkReader CreateChunkReader(TimeSpan startTime, TimeSpan endTime)
+			=> new ChunkReader(InputStream, startTime, endTime);
 
 		private static TimeSpan Min(TimeSpan t1, TimeSpan t2) => t1 > t2 ? t2 : t1;
 		public virtual Mp4Operation ProcessAudio(TimeSpan startTime, TimeSpan endTime, Action<Task> continuation, params (TrakBox track, FrameFilterBase<FrameEntry> filter)[] filters)
 		{
-			IChunkReader reader = CreateChunkReader(InputStream, startTime, Min(Duration, endTime));
+			IChunkReader reader = CreateChunkReader(startTime, Min(Duration, endTime));
 
 			foreach ((TrakBox track, FrameFilterBase<FrameEntry> filter) in filters)
 				reader.AddTrack(track, filter);
@@ -207,7 +207,7 @@ namespace AAXClean
 
 		public Mp4Operation<TResult> ProcessAudio<TResult>(TimeSpan startTime, TimeSpan endTime, Func<Task, TResult> continuation, params (TrakBox track, FrameFilterBase<FrameEntry> filter)[] filters)
 		{
-			IChunkReader reader = CreateChunkReader(InputStream, startTime, Min(Duration, endTime));
+			IChunkReader reader = CreateChunkReader(startTime, Min(Duration, endTime));
 
 			foreach ((TrakBox track, FrameFilterBase<FrameEntry> filter) in filters)
 				reader.AddTrack(track, filter);

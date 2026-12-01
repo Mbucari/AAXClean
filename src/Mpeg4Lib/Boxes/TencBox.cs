@@ -13,7 +13,7 @@ public class TencBox : FullBox
 	public byte DefaultPerSampleIvSize { get; }
 	public Guid DefaultKID { get; }
 	public byte DefaultConstantIvSize { get; }
-	public byte[] DefaultConstantIv { get; }
+	public byte[]? DefaultConstantIv { get; }
 	public TencBox(Stream file, BoxHeader header, IBox? parent) : base(file, header, parent)
 	{
 		file.ReadByte();
@@ -36,8 +36,6 @@ public class TencBox : FullBox
 			DefaultConstantIvSize = (byte)file.ReadByte();
 			DefaultConstantIv = file.ReadBlock(DefaultConstantIvSize);
 		}
-		else
-			DefaultConstantIv = Array.Empty<byte>();
 	}
 	protected override void Render(Stream file)
 	{
@@ -53,6 +51,8 @@ public class TencBox : FullBox
 		file.Write(DefaultKID.ToByteArray(bigEndian: true));
 		if (DefaultIsProtected && DefaultPerSampleIvSize == 0)
 		{
+			if (DefaultConstantIv is null)
+				throw new InvalidOperationException($"{nameof(DefaultConstantIv)} must not be null when {nameof(DefaultIsProtected)} is true and {nameof(DefaultPerSampleIvSize)} is 0.");
 			file.WriteByte((byte)DefaultConstantIv.Length);
 			file.Write(DefaultConstantIv);
 		}

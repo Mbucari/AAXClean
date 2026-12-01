@@ -14,22 +14,30 @@ public class DashFile : Mp4File
 {
 	public MoofBox FirstMoof { get; }
 	public MdatBox FirstMdat => Mdat;
-	public SidxBox Sidx => TopLevelBoxes.OfType<SidxBox>().Single();
-
-	public override TimeSpan Duration => TimeSpan.FromSeconds((double)Moov.GetChildOrThrow<MvexBox>().GetChildOrThrow<MehdBox>().FragmentDuration / TimeScale);
+	public SidxBox? Sidx => TopLevelBoxes.OfType<SidxBox>().SingleOrDefault();
+	private ulong FragmentDuration => Moov.GetChildOrThrow<MvexBox>().GetChildOrThrow<MehdBox>().FragmentDuration;
+	public override TimeSpan Duration => TimeSpan.FromSeconds((double)FragmentDuration / TimeScale);
 
 	private new MdatBox Mdat => base.Mdat;
-
 	public TencBox? Tenc { get; }
-
 	public byte[]? Key { get; private set; }
+	public SchmBox.SchemeType ProtectionScheme { get; }
 
 	protected override uint CalculateBitrate()
 	{
-		var totalSize = Sidx.Segments.Sum(s => (long)s.ReferenceSize) * 8;
-		var totalDuration = Sidx.Segments.Sum(s => (long)s.SubsegmentDuration);
-		var bitRate = totalSize * Sidx.Timescale / totalDuration;
-		return (uint)bitRate;
+		if (Sidx is null)
+		{
+			//No sidx box, so the only way to get the total audio data size is to
+			//sum the sizes of all mdat boxes, which is not currently implemented.
+			return 0u;
+		}
+		else
+		{
+			var totalSize = Sidx.Segments.Sum(s => (long)s.ReferenceSize) * 8;
+			var totalDuration = Sidx.Segments.Sum(s => (long)s.SubsegmentDuration);
+			var bitRate = totalSize * Sidx.Timescale / totalDuration;
+			return (uint)bitRate;
+		}
 	}
 
 	public DashFile(string fileName, FileAccess access = FileAccess.Read, FileShare share = FileShare.Read)
@@ -47,8 +55,11 @@ public class DashFile : Mp4File
 
 		if (audioSampleEntry.GetChild<SinfBox>() is { } sinf)
 		{
-			if (sinf.SchemeType?.Type != SchmBox.SchemeType.Cenc)
-				throw new NotSupportedException($"Only {nameof(SchmBox.SchemeType.Cenc)} dash files are currently supported.");
+			ProtectionScheme = sinf.SchemeType?.Type ??
+				throw new InvalidDataException($"The audio track's {nameof(SinfBox)} does not contain a {nameof(SchmBox)}.");
+
+			if (ProtectionScheme is not (SchmBox.SchemeType.Cenc or SchmBox.SchemeType.Cbcs))
+				throw new NotSupportedException($"Only {nameof(SchmBox.SchemeType.Cenc)} and {nameof(SchmBox.SchemeType.Cbcs)} dash files are currently supported.");
 			Tenc = sinf.SchemeInformation?.TrackEncryption;
 			audioSampleEntry.Children.Remove(sinf);
 			audioSampleEntry.Header.ChangeAtomName(sinf.OriginalFormat.DataFormat);
@@ -77,42 +88,55 @@ public class DashFile : Mp4File
 		}
 	}
 
-	public void SetDecryptionKey(string keyId, string decryptionKey)
+	public void SetDecryptionKey(string? keyId, string decryptionKey)
 	{
-		if (string.IsNullOrWhiteSpace(keyId) || keyId.Length != AesCtr.AES_BLOCK_SIZE * 2)
-			throw new ArgumentException($"{nameof(keyId)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
-		if (string.IsNullOrWhiteSpace(decryptionKey) || decryptionKey.Length != AesCtr.AES_BLOCK_SIZE * 2)
-			throw new ArgumentException($"{nameof(decryptionKey)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
+		byte[]? keyIdBts = string.IsNullOrWhiteSpace(keyId) ? null
+			: keyId.Length == AesCtr.AES_BLOCK_SIZE * 2 ? Convert.FromHexString(keyId)
+			: throw new ArgumentException($"{nameof(keyId)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
 
-		byte[] keyIdBts = Convert.FromHexString(keyId);
-		byte[] decryptionKeyBts = Convert.FromHexString(decryptionKey);
+		byte[] decryptionKeyBts
+			= !string.IsNullOrWhiteSpace(decryptionKey) && decryptionKey.Length == AesCtr.AES_BLOCK_SIZE * 2 ? Convert.FromHexString(decryptionKey)
+			: throw new ArgumentException($"{nameof(decryptionKey)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
 
 		SetDecryptionKey(keyIdBts, decryptionKeyBts);
 	}
 
-	protected override IChunkReader CreateChunkReader(Stream inputStream, TimeSpan startTime, TimeSpan endTime)
-		=> new DashChunkReader(this, inputStream, startTime, endTime);
+	protected override IChunkReader CreateChunkReader(TimeSpan startTime, TimeSpan endTime)
+		=> new DashChunkReader(this, startTime, endTime);
 
 	public override FrameTransformBase<FrameEntry, FrameEntry> GetAudioFrameFilter()
 	{
-		return Key is null && Tenc is not null
-			? throw new InvalidOperationException($"This instance of {nameof(DashFile)} does not have a decryption key set.")
-			: new DashFilter(Key, AudioTrackIsUsac);
+		if (Key is null)
+			return Tenc is null ? new AacValidateFilter(AudioTrackIsUsac)
+				: throw new InvalidOperationException($"This instance of {nameof(DashFile)} does not have a decryption key set.");
+		else if (Tenc is null)
+			throw new InvalidOperationException($"This instance of {nameof(DashFile)} has a decryption key set, but does not contain a {nameof(TencBox)}.");
+		else
+		{
+			IDecryptor decryptor = ProtectionScheme switch
+			{
+				SchmBox.SchemeType.Cenc => new AesCtr(Key),
+				SchmBox.SchemeType.Cbcs => new AesCbc(Key, Tenc.DefaultConstantIv ?? throw new InvalidOperationException($"{nameof(Tenc.DefaultConstantIv)} must be used with {nameof(SchmBox.SchemeType.Cbcs)}")),
+				_ => throw new NotSupportedException($"Only {nameof(SchmBox.SchemeType.Cenc)} and {nameof(SchmBox.SchemeType.Cbcs)} dash files are currently supported."),
+			};
+
+			return new AacValidateFilter(AudioTrackIsUsac, decryptor);
+		}
 	}
 
-	public void SetDecryptionKey(byte[] keyId, byte[] decryptionKey)
+	public void SetDecryptionKey(byte[]? keyId, byte[] decryptionKey)
 	{
 		if (Tenc is null)
 			throw new InvalidOperationException($"This instance of {nameof(DashFile)} does not contain a {nameof(TencBox)}.");
-		if (keyId is null || keyId.Length != AesCtr.AES_BLOCK_SIZE)
-			throw new ArgumentException($"{nameof(keyId)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
 		if (decryptionKey is null || decryptionKey.Length != AesCtr.AES_BLOCK_SIZE)
 			throw new ArgumentException($"{nameof(decryptionKey)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
-
-		var keyUUID = new Guid(keyId, bigEndian: true);
-
-		if (keyUUID != Tenc.DefaultKID)
-			throw new InvalidOperationException($"Supplied keyId does not match dash default keyId: {Convert.ToHexString(Tenc.DefaultKID.ToByteArray(bigEndian: true))}");
+		if (keyId is not null)
+		{
+			if (keyId.Length != AesCtr.AES_BLOCK_SIZE)
+				throw new ArgumentException($"{nameof(keyId)} must be {AesCtr.AES_BLOCK_SIZE} bytes long.");
+			if (new Guid(keyId, bigEndian: true) != Tenc.DefaultKID)
+				throw new InvalidOperationException($"Supplied keyId does not match dash default keyId: {Convert.ToHexString(Tenc.DefaultKID.ToByteArray(bigEndian: true))}");
+		}
 
 		Key = decryptionKey;
 	}

@@ -12,22 +12,20 @@ internal class DashChunkReader : ChunkReader
 {
 	private DashFile Dash { get; }
 
-	public DashChunkReader(DashFile dash, Stream inputStream, TimeSpan startTime, TimeSpan endTime)
-		: base(inputStream, startTime, endTime)
+	public DashChunkReader(DashFile dash, TimeSpan startTime, TimeSpan endTime)
+		: base(dash.InputStream, startTime, endTime)
 	{
-		ArgumentNullException.ThrowIfNull(dash, nameof(dash));
-		ArgumentNullException.ThrowIfNull(inputStream, nameof(inputStream));
 		Dash = dash;
 	}
 
 	protected override FrameEntry CreateFrameEntry(ChunkEntry chunk, int frameInChunk, uint frameDelta, long startSample, Memory<byte> frameData)
 	{
 		var entry = base.CreateFrameEntry(chunk, frameInChunk, frameDelta, startSample, frameData);
-		if (chunk.ExtraData is byte[][] IVs)
-		{
-			entry.ExtraData = IVs.Length > frameInChunk ? IVs[frameInChunk]
-			: throw new InvalidDataException($"There are only {IVs.Length} in the chunk, but caller requesting frame at index {frameInChunk}.");
-		}
+		entry.ExtraData
+			= chunk.ExtraData is not object[] frameExtras ? chunk.ExtraData
+			: frameInChunk < frameExtras.Length ? frameExtras[frameInChunk]
+			: throw new InvalidDataException($"There are only {frameExtras.Length} frame extras in the chunk, but caller requested frame extra at index {frameInChunk}.");
+
 		return entry;
 	}
 

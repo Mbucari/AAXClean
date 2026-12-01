@@ -3,6 +3,7 @@ using Mpeg4Lib.Util;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
@@ -14,11 +15,11 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 	private uint TrackId { get; }
 	private MoofBox FirstMoof { get; }
 	private MdatBox FirstMdat { get; }
-	private SidxBox Sidx { get; }
+	private SidxBox? Sidx { get; }
 	private long MinimumSample { get; }
 	private long MaximumSample { get; }
 
-	public DashChunkEntries(Stream inputStream, uint trakId, SidxBox sidx, MoofBox firstMoof, MdatBox firstMdat, long minimumSample, long maximumSample)
+	public DashChunkEntries(Stream inputStream, uint trakId, SidxBox? sidx, MoofBox firstMoof, MdatBox firstMdat, long minimumSample, long maximumSample)
 	{
 		InputStream = inputStream;
 		TrackId = trakId;
@@ -36,12 +37,22 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 
 	private IEnumerable<ChunkEntry> EnumerateChunks()
 	{
-		SkipToFirstMoof(out var moofBox, out var mdatBox, out var startSample);
+		MoofBox moofBox;
+		MdatBox mdatBox;
+		long startSample;
+		if (Sidx is null)
+		{
+			(moofBox, mdatBox, startSample) = (FirstMoof, FirstMdat, 0);
+		}
+		else
+		{
+			Debug.Assert(
+				InputStream.Length == FirstMoof.Header.FilePosition + Sidx.Segments.Sum(s => (long)s.ReferenceSize),
+				"The Sidx box does not match the input stream length.");
+			SkipToFirstMoof(Sidx, out moofBox, out mdatBox, out startSample);
+		}
 
-		var totalDataSize = Sidx.Segments.Sum(s => (long)s.ReferenceSize);
-		var endOfFile = FirstMoof.Header.FilePosition + totalDataSize;
-
-		while (InputStream.Position < endOfFile)
+		while (InputStream.Position < InputStream.Length)
 		{
 			if (startSample > MaximumSample)
 				yield break; //No more samples in range
@@ -59,7 +70,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 				InputStream.SeekToOffset(endOfMdat);
 			}
 
-			if (InputStream.Position < endOfFile)
+			if (InputStream.Position < InputStream.Length)
 			{
 				moofBox = BoxFactory.CreateBox<MoofBox>(InputStream, parent: null);
 				mdatBox = BoxFactory.CreateBox<MdatBox>(InputStream, parent: null);
@@ -96,9 +107,12 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 
 		if (moofBox.Traf.Senc is { } senc)
 		{
-			extraData = frameSizes.Length == senc.IVs.Length ? senc.IVs
-				: throw new InvalidDataException($"The number of IVs ({senc.IVs.Length}) does not match the number of samples ({frameSizes.Length}) in fragment {moofBox.Mfhd.SequenceNumber}");
+			if (senc.SampleCount != frameSizes.Length)
+				throw new InvalidDataException($"The number of samples in the {nameof(SencBox)} ({senc.SampleCount}) does not match the number of samples in the {nameof(TrunBox)} ({frameSizes.Length}) in fragment {moofBox.Mfhd.SequenceNumber}");
+
+			extraData = senc.IVs;
 		}
+		//TODO: add support for subsample encryption
 
 		return new ChunkEntry
 		{
@@ -164,20 +178,20 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 		return null;
 	}
 
-	private void SkipToFirstMoof(out MoofBox firstMoof, out MdatBox firstMdat, out long firstSample)
+	private void SkipToFirstMoof(SidxBox sidx, out MoofBox firstMoof, out MdatBox firstMdat, out long firstSample)
 	{
 		long startPosition = FirstMoof.Header.FilePosition;
 		long dataOffset = 0;
 		firstSample = 0;
 
-		if (Sidx.Segments.Any(s => s.ReferenceType || !s.StartsWithSAP || s.SapType != 1 || s.SapDeltaTime != 0))
+		if (sidx.Segments.Any(s => s.ReferenceType || !s.StartsWithSAP || s.SapType != 1 || s.SapDeltaTime != 0))
 			throw new InvalidOperationException($"AAXClean doesn't know how to inrepret segment index boxes other than " +
 				$"{nameof(SidxBox.Segment.SapType)} = 1, " +
 				$"{nameof(SidxBox.Segment.SapDeltaTime)} = 0, " +
 				$"{nameof(SidxBox.Segment.StartsWithSAP)} = 1, " +
 				$"{nameof(SidxBox.Segment.ReferenceType)} = 0");
 
-		foreach (var segment in Sidx.Segments)
+		foreach (var segment in sidx.Segments)
 		{
 			if (MinimumSample < firstSample + segment.SubsegmentDuration)
 				break;
