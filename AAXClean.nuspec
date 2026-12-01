@@ -13,28 +13,19 @@
 		<requireLicenseAcceptance>false</requireLicenseAcceptance>
 		<dependencies>
 			<group targetFramework="net10.0">
-			<dependency id="Microsoft.SourceLink.GitHub" version="10.0.403" />
-			</group>
-			<group targetFramework="net8.0">
-			<dependency id="Microsoft.SourceLink.GitHub" version="10.0.403" />
+				<dependency id="Microsoft.SourceLink.GitHub" version="11.0.100" />
 			</group>
 		</dependencies>
 	</metadata>
 	<dependencies>
 		<group targetFramework="net10.0">0
-			<dependency id="Mpeg4Lib" version="3.1.1" />
-			<dependency id="Microsoft.SourceLink.GitHub" version="10.0.403" />
-		</group>
-		<group targetFramework="net8.0">
-			<dependency id="Mpeg4Lib" version="3.1.1" />
-			<dependency id="Microsoft.SourceLink.GitHub" version="10.0.403" />
+			<dependency id="Mpeg4Lib" version="3.2.0" />
+			<dependency id="Microsoft.SourceLink.GitHub" version="11.0.100" />
 		</group>
 	</dependencies>
 	<files>
 		<file src="src\AAXClean\bin\Release\net10.0\AAXClean.dll" target="lib\net10.0\AAXClean.dll" />
 		<file src="src\AAXClean\bin\Release\net10.0\Mpeg4Lib.dll" target="lib\net10.0\Mpeg4Lib.dll" />
-		<file src="src\AAXClean\bin\Release\net8.0\AAXClean.dll" target="lib\net8.0\AAXClean.dll" />
-		<file src="src\AAXClean\bin\Release\net8.0\Mpeg4Lib.dll" target="lib\net8.0\Mpeg4Lib.dll" />
 		<file src="README.md" target="docs\" />
 		<file src="LICENSE.txt" target="LICENSE.txt" />
 	</files>

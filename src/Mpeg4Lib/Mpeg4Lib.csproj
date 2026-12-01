@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFrameworks>net10.0</TargetFrameworks>
-	  <Version>3.1.1</Version>
+	  <Version>3.2.0</Version>
 	  <Authors>MrGneissGuy</Authors>
 	  <Company>Just Me, Inc.</Company>
 	  <Description>Parsees mpeg-4 files</Description>
@@ -23,16 +23,8 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net9.0|AnyCPU'">
-	  <DefineConstants>$(DefineConstants);FEATURE_CRYPTO</DefineConstants>
-	</PropertyGroup>
-
-	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net8.0|AnyCPU'">
-	  <DefineConstants>$(DefineConstants);FEATURE_CRYPTO</DefineConstants>
-	</PropertyGroup>
-
 	<ItemGroup>
-	  <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403">
+	  <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100">
 	    <PrivateAssets>all</PrivateAssets>
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	  </PackageReference>
