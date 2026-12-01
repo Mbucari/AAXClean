@@ -70,6 +70,8 @@ namespace Mpeg4Lib.Boxes
 				"dec3" => new Dec3Box(file, header, parent),
 				"tref" => new TrefBox(file, header, parent),
 				"dac4" => new Dac4Box(file, header, parent),
+				"sgpd" => new SgpdBox(file, header, parent),
+				"sbgp" => new SbgpBox(file, header, parent),
 				_ => new UnknownBox(file, header, parent),
 			};
 			Debug.Assert(box.RenderSize == header.TotalBoxSize || box is MdatBox);
