@@ -82,11 +82,13 @@ namespace Mpeg4Lib.Boxes
 			}
 			else
 			{
-				var udata = GetChildren<UdtaBox>().FirstOrDefault() ?? UdtaBox.CreateEmpty(this);
-				var meta = udata.GetChild<MetaBox>() ?? MetaBox.CreateEmpty(udata);
-				if (meta.GetChild<HdlrBox>() is null)
-					HdlrBox.Create("mdir", null, [0x61, 0x70, 0x70, 0x6c], meta);
-				return meta.GetChild<AppleListBox>() ?? AppleListBox.CreateEmpty(meta);
+				foreach (var udta in GetChildren<UdtaBox>())
+					Children.Remove(udta);
+
+				var udata = UdtaBox.CreateEmpty(this);
+				var meta = MetaBox.CreateEmpty(udata);
+				var hdlr = HdlrBox.Create("mdir", null, [0x61, 0x70, 0x70, 0x6c], meta);
+				return AppleListBox.CreateEmpty(meta);
 			}
 		}
 
