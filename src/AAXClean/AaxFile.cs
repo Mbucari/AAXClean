@@ -38,6 +38,9 @@ namespace AAXClean
 						children.RemoveAt(i);
 				}
 
+				foreach (var udta in Moov.GetChildren<UdtaBox>().Where(u => u.GetChild<MetaBox>() is null).ToArray())
+					Moov.Children.Remove(udta);
+
 				Ftyp = FtypBox.Create("isom", 0x200);
 				Ftyp.CompatibleBrands.Add("iso2");
 				Ftyp.CompatibleBrands.Add("mp41");

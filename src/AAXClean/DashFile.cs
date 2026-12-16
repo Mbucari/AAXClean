@@ -68,6 +68,9 @@ public class DashFile : Mp4File
 		foreach (var pssh in Moov.GetChildren<PsshBox>().ToArray())
 			Moov.Children.Remove(pssh);
 
+		foreach (var udta in Moov.GetChildren<UdtaBox>().Where(u => u.GetChild<MetaBox>() is null).ToArray())
+			Moov.Children.Remove(udta);
+
 		if (AudioSampleEntry.Dec3 is not null || AudioSampleEntry.Dac4 is not null)
 		{
 			Ftyp = FtypBox.Create("mp42", 0);
