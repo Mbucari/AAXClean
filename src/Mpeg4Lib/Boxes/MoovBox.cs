@@ -16,7 +16,9 @@ namespace Mpeg4Lib.Boxes
 		public TrakBox AudioTrack => Tracks.Where(t => t.GetChild<MdiaBox>()?.GetChild<HdlrBox>()?.HandlerType == "soun").First();
 		public TrakBox? VideoTrack => Tracks.Where(t => t.GetChild<MdiaBox>()?.GetChild<HdlrBox>()?.HandlerType == "vide").FirstOrDefault();
 		public TrakBox? TextTrack => Tracks.Where(t => t.GetChild<MdiaBox>()?.GetChild<HdlrBox>()?.HandlerType == "text").FirstOrDefault();
-		public AppleListBox? ILst => GetChild<UdtaBox>()?.GetChild<MetaBox>()?.GetChild<AppleListBox>();
+		public AppleListBox? ILst => GetChildren<UdtaBox>()
+			.Select(u => u.GetChild<MetaBox>()?.GetChild<AppleListBox>())
+			.FirstOrDefault(l => l is not null);
 		public IEnumerable<TrakBox> Tracks => GetChildren<TrakBox>();
 
 		/// <summary>
@@ -80,10 +82,11 @@ namespace Mpeg4Lib.Boxes
 			}
 			else
 			{
-				var udata = UdtaBox.CreateEmpty(this);
-				var meta = MetaBox.CreateEmpty(udata);
-				var hdlr = HdlrBox.Create("mdir", null, [0x61, 0x70, 0x70, 0x6c], meta);
-				return AppleListBox.CreateEmpty(meta);
+				var udata = GetChildren<UdtaBox>().FirstOrDefault() ?? UdtaBox.CreateEmpty(this);
+				var meta = udata.GetChild<MetaBox>() ?? MetaBox.CreateEmpty(udata);
+				if (meta.GetChild<HdlrBox>() is null)
+					HdlrBox.Create("mdir", null, [0x61, 0x70, 0x70, 0x6c], meta);
+				return meta.GetChild<AppleListBox>() ?? AppleListBox.CreateEmpty(meta);
 			}
 		}
 
