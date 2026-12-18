@@ -1,7 +1,6 @@
 <Project>
-  <PropertyGroup>
-    
-    <Version>3.3.1</Version>
+  <PropertyGroup>    
+    <Version>3.3.2</Version>
     <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <NeutralLanguage>en</NeutralLanguage>
     <Nullable>enable</Nullable>
