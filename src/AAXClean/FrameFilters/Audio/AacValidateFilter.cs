@@ -20,13 +20,12 @@ internal class AacValidateFilter(bool audioIsUsac = false, IDecryptor? decryptor
 		if (!ValidateFrame(input.FrameData.Span))
 			throw new Exception("Aac error!");
 
-		//For USAC the bitstream is the ground truth for sync samples: the first bit of
-		//every access unit is usacIndependencyFlag. Source tables may be absent or wrong
-		//(the very defect the stss writer repairs), so any metadata-derived value is
-		//overridden here — after decryption, at the first point the cleartext bitstream
-		//is available.
+		//For USAC (xHE-AAC), ISO/IEC 23003-3 § H.1 requires stss to reference only
+		//Immediate Play-out Frames (IPFs), not plain Independency Frames (IFs) that lack
+		//AudioPreRoll(). Per § 7.18.2, an IPF with AudioPreRoll() starts with bits 110
+		//(usacIndependencyFlag=1, usacExtElementPresent=1, usacExtElementUseDefaultLength=0).
 		if (audioIsUsac)
-			input.IsSyncSample = !frameData.IsEmpty && (frameData[0] & 0x80) != 0;
+			input.IsSyncSample = !frameData.IsEmpty && (frameData[0] & 0xE0) == 0xC0;
 
 		return input;
 	}
