@@ -62,7 +62,7 @@ jobs:
       - name: Build and Pack
         id: build_pack
         run: |
-          REL_DIR="$(realpath --relative-to=$(dirname ./src/AAXClean/AAXClean.csproj) .)"
+          REL_DIR="$(realpath --relative-to=$(dirname ${{ inputs.project_file }}) .)"
           snk_file="$REL_DIR/private.snk"
           nuspec_relative="$REL_DIR/${{ inputs.nuspec_file }}"
           dotnet build ${{ inputs.project_file }} -c ${{ env.DOTNET_CONFIGURATION }} -p:PublicSign=false -p:AssemblyOriginatorKeyFile=$snk_file
