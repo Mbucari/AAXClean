@@ -6,17 +6,9 @@ name: build
 on:
   workflow_call:
     inputs:
-      version_override:
-        type: string
-        description: 'Version number override'
-        required: false
       project_file:
         type: string
         description: 'Path to the .csproj file'
-        required: true
-      nuspec_file:
-        type: string
-        description: 'Path to the .nuspec file'
         required: true
     secrets:
       sn_private_key:
@@ -42,19 +34,6 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          
-      - name: Get version
-        id: get_version
-        working-directory: 
-        run: |
-          inputVersion="${{ inputs.version_override }}"
-          if [[ "${#inputVersion}" -gt 0 ]]; then
-            version="${inputVersion}"
-          else
-            version="$(dotnet msbuild -getProperty:Version ${{ inputs.project_file }})"
-            echo "Version from MSBuild: ${version}"
-          fi
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
       - name: Decode Strong Name Private Key
         run: base64 --decode <<< ${{ secrets.sn_private_key }} > private.snk
@@ -62,11 +41,9 @@ jobs:
       - name: Build and Pack
         id: build_pack
         run: |
-          REL_DIR="$(realpath --relative-to=$(dirname ${{ inputs.project_file }}) .)"
-          snk_file="$REL_DIR/private.snk"
-          nuspec_relative="$REL_DIR/${{ inputs.nuspec_file }}"
+          snk_file="$(realpath --relative-to=$(dirname ${{ inputs.project_file }}) private.snk)"
           dotnet build ${{ inputs.project_file }} -c ${{ env.DOTNET_CONFIGURATION }} -p:PublicSign=false -p:AssemblyOriginatorKeyFile=$snk_file
-          dotnet pack ${{ inputs.project_file }} --no-build -c ${{ env.DOTNET_CONFIGURATION }} -o . -p:NuspecFile="$nuspec_relative" -p:NuspecProperties="version=${{ steps.get_version.outputs.version }}"
+          dotnet pack ${{ inputs.project_file }} --no-build -c ${{ env.DOTNET_CONFIGURATION }} -o .
           nupkg=$(ls *.nupkg)
           echo "nupkg=${nupkg}" >> "${GITHUB_OUTPUT}"
           

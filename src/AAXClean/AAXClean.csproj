@@ -4,6 +4,10 @@
     <Description>Decrypts Audible aax and aaxc files to mp4.</Description>
     <Tags>Audible AAC AAXC m4b audiobook</Tags>
 	<PackageTags>Audible AAC AAXC m4b audiobook</PackageTags>
+    <NuspecFile>../../AAXClean.nuspec</NuspecFile>
+    <NuspecProperties>
+      version=$(Version);
+    </NuspecProperties>
   </PropertyGroup>
   
   <ItemGroup>
