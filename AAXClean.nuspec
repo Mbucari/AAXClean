@@ -16,14 +16,6 @@
 			<group targetFramework="net11.0" />
 		</dependencies>
 	</metadata>
-	<dependencies>
-		<group targetFramework="net10.0">
-			<dependency id="Mpeg4Lib" version="3.3.1" />
-		</group>
-		<group targetFramework="net11.0">
-			<dependency id="Mpeg4Lib" version="3.3.1" />
-		</group>
-	</dependencies>
 	<files>
 		<file src="src\AAXClean\bin\Release\net10.0\AAXClean.dll" target="lib\net10.0\AAXClean.dll" />
 		<file src="src\AAXClean\bin\Release\net10.0\Mpeg4Lib.dll" target="lib\net10.0\Mpeg4Lib.dll" />

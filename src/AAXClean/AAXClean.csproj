@@ -1,28 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-	<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
-	<Version>3.3.1</Version>
-    <Authors>MrGneissGuy</Authors>
-    <Company>Just Me, Inc.</Company>
     <Description>Decrypts Audible aax and aaxc files to mp4.</Description>
-    <RequireLicenseAcceptance>false</RequireLicenseAcceptance>
     <Tags>Audible AAC AAXC m4b audiobook</Tags>
-    <ProjectUrl>https://github.com/Mbucari/AAXClean</ProjectUrl>
-    <PackageProjectUrl>https://github.com/Mbucari/AAXClean</PackageProjectUrl>
-	<RepositoryUrl>https://github.com/Mbucari/AAXClean.git</RepositoryUrl>
-	<RepositoryType>Git</RepositoryType>
 	<PackageTags>Audible AAC AAXC m4b audiobook</PackageTags>
-	<PublishRepositoryUrl>true</PublishRepositoryUrl>
-	<EmbedUntrackedSources>true</EmbedUntrackedSources>
-	<DebugType>embedded</DebugType>
-	<NeutralLanguage>en</NeutralLanguage>
-	<Nullable>enable</Nullable>
-  </PropertyGroup>
-
-  <PropertyGroup>
-	  <PublishReadyToRun>true</PublishReadyToRun>
-	  <DebugType>embedded</DebugType>
   </PropertyGroup>
   
   <ItemGroup>

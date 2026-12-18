@@ -19,9 +19,9 @@ on:
         description: 'Path to the .nuspec file'
         required: true
     secrets:
-      nuget_token:
-        description: 'Nuget Api authentication token'
-        required: false      
+      sn_private_key:
+        description: 'Strong name private key used to sign the assemblies'
+        required: true      
 
 env:
   DOTNET_CONFIGURATION: 'Release'
@@ -37,31 +37,35 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+      
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-        env:
-          NUGET_AUTH_TOKEN: ${{ secrets.nuget_token }}
           
       - name: Get version
         id: get_version
         working-directory: 
         run: |
           inputVersion="${{ inputs.version_override }}"
-          if [[ "${#inputVersion}" -gt 0 ]]
-          then
+          if [[ "${#inputVersion}" -gt 0 ]]; then
             version="${inputVersion}"
           else
-            version="$(grep -Eio -m 1 '<Version>.*</Version>' ${{ inputs.project_file }} | sed -r 's/<\/?Version>//g')"
+            version="$(dotnet msbuild -getProperty:Version ${{ inputs.project_file }})"
+            echo "Version from MSBuild: ${version}"
           fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+      - name: Decode Strong Name Private Key
+        run: base64 --decode <<< ${{ secrets.sn_private_key }} > private.snk
+          
       - name: Build and Pack
         id: build_pack
         run: |
-          nuspec_relative=$(realpath --relative-to="$(dirname ${{ inputs.project_file }})" "${{ inputs.nuspec_file }}")
-          dotnet build ${{ inputs.project_file }} -c ${{ env.DOTNET_CONFIGURATION }}
+          REL_DIR="$(realpath --relative-to=$(dirname ./src/AAXClean/AAXClean.csproj) .)"
+          snk_file="$REL_DIR/private.snk"
+          nuspec_relative="$REL_DIR/${{ inputs.nuspec_file }}"
+          dotnet build ${{ inputs.project_file }} -c ${{ env.DOTNET_CONFIGURATION }} -p:PublicSign=false -p:AssemblyOriginatorKeyFile=$snk_file
           dotnet pack ${{ inputs.project_file }} --no-build -c ${{ env.DOTNET_CONFIGURATION }} -o . -p:NuspecFile="$nuspec_relative" -p:NuspecProperties="version=${{ steps.get_version.outputs.version }}"
           nupkg=$(ls *.nupkg)
           echo "nupkg=${nupkg}" >> "${GITHUB_OUTPUT}"

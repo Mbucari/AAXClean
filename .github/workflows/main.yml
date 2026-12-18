@@ -15,3 +15,5 @@ jobs:
     with:
       project_file: ./src/AAXClean/AAXClean.csproj
       nuspec_file: ./AAXClean.nuspec
+    secrets:
+      sn_private_key: ${{ secrets.SN_PRIVATE_KEY  }}

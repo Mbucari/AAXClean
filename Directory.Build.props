@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    
+    <Version>3.3.1</Version>
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+    <NeutralLanguage>en</NeutralLanguage>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DebugType>embedded</DebugType>
+
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)AAXClean_public.snk</AssemblyOriginatorKeyFile>
+    <AAXCleanStrongNamePublicKey>0024000004800000940000000602000000240000525341310004000001000100d99cb44f5f06a5dbe420bd77818256a39ffa8995428d84a0f45cd539797308c7a79acb40812107dde175144e078b9955bcf5d932c08a7608e4be86593513fd1eefe38f588618399055b69ac900703d287a5f243b63b0f418a047abbef56d7c37b564c74835e5ddae658dcf2f4cbfb110a6238b82c1f53902ad667762a89eb5d2</AAXCleanStrongNamePublicKey>
+
+    <Authors>MrGneissGuy</Authors>
+    <Company>Just Me, Inc.</Company>
+    <RequireLicenseAcceptance>false</RequireLicenseAcceptance>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <RepositoryType>Git</RepositoryType>
+    <ProjectUrl>https://github.com/Mbucari/AAXClean</ProjectUrl>
+    <PackageProjectUrl>https://github.com/Mbucari/AAXClean</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Mbucari/AAXClean.git</RepositoryUrl>
+  </PropertyGroup>
+</Project>
